@@ -1,0 +1,99 @@
+name: Build e4all Fabric from source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Clone upstream e4all
+        run: |
+          git clone --depth 1 https://github.com/Synquox/e4all.git e4all-upstream
+          cd e4all-upstream
+          echo "=== HEAD ==="
+          git log -1 --format='%h %ad %s' --date=short
+          echo "=== gradle.properties ==="
+          cat gradle.properties
+
+      - name: Build fabric module
+        id: gradle
+        shell: bash
+        run: |
+          cd e4all-upstream
+          chmod +x ./gradlew
+          set -o pipefail
+          ./gradlew :fabric:build --stacktrace --no-daemon 2>&1 | tee ../build.log
+          echo "status=ok" >> "$GITHUB_OUTPUT"
+
+      - name: Collect
+        if: always()
+        id: collect
+        shell: bash
+        run: |
+          mkdir -p dist
+          find e4all-upstream/fabric/build/libs -type f -name '*.jar' -exec cp {} dist/ \; 2>/dev/null || true
+          {
+            echo '### e4all Fabric 源码构建'
+            echo ''
+            echo "- outcome: **${{ steps.gradle.outcome }}**"
+            echo "- commit: $(cd e4all-upstream && git rev-parse --short HEAD)"
+            echo ''
+            echo '=== jars ==='
+            ls -la dist/ 2>/dev/null || true
+            echo ''
+            echo '=== errors (grep) ==='
+            grep -nE 'error:|FAILURE:|What went wrong|Caused by:|Could not resolve|Execution failed|Compilation failed' build.log 2>/dev/null | head -120 || true
+            echo ''
+            echo '=== log tail ==='
+            tail -c 30000 build.log 2>/dev/null || true
+          } > report.txt
+          head -c 60000 report.txt > comment.txt
+          echo "size=$(wc -c < comment.txt)" >> "$GITHUB_OUTPUT"
+          cat report.txt | head -80
+
+      - name: Post log to issue #1
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: 1,
+              body: fs.readFileSync('comment.txt','utf8')
+            });
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e4all-fabric
+          path: |
+            dist/*.jar
+            build.log
+          if-no-files-found: warn
+
+      - name: Publish release
+        if: steps.gradle.outcome == 'success'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: e4all-fabric-3.0.0-beta
+          name: e4all (Fabric, built from upstream source)
+          body: |
+            从 https://github.com/Synquox/e4all 源码构建（Modrinth / CurseForge 上的发行版均已不可用）。
+            主 jar 为 `fabric/build/libs` 中不带 `dev-shadow` / `sources` 的 remapJar；`-modern` 版本仅适用于 MC 26.1+。
+            上游许可见其仓库 LICENSE（README 标注 MIT，fabric.mod.json 标注 LGPL-3.0-or-later），再分发请保留许可文件。
+          files: dist/*
