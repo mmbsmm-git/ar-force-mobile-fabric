@@ -34,6 +34,10 @@ dependencies {
     )
 }
 
+loom {
+    accessWidenerPath = file("src/main/resources/arforcemobile.accesswidener")
+}
+
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') {
