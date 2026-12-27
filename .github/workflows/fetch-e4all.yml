@@ -1,0 +1,85 @@
+name: Fetch e4all Fabric jar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Query Modrinth API
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p dist
+          UA='mmbsmm-git/ar-force-mobile-fabric (build-script; contact via GitHub issues)'
+          echo "=== filtered query ==="
+          curl -sS -L --max-time 60 -H "User-Agent: $UA" --get \
+            "https://api.modrinth.com/v2/project/e4all/version" \
+            --data-urlencode 'loaders=["fabric"]' \
+            --data-urlencode 'game_versions=["1.21.1"]' \
+            -o mr_filtered.json -w "http=%{http_code} size=%{size_download}\n" || true
+          echo "=== unfiltered fallback ==="
+          curl -sS -L --max-time 60 -H "User-Agent: $UA" \
+            "https://api.modrinth.com/v2/project/e4all/version" \
+            -o mr_all.json -w "http=%{http_code} size=%{size_download}\n" || true
+          head -c 400 mr_filtered.json; echo; echo "--- all ---"; head -c 400 mr_all.json; echo
+
+      - name: Pick and download
+        id: pick
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          def load(p):
+              try:
+                  d=json.load(open(p))
+                  return d if isinstance(d,list) else []
+              except Exception: return []
+          data=load('mr_filtered.json')
+          src='filtered'
+          if not data:
+              data=[v for v in load('mr_all.json')
+                    if 'fabric' in v.get('loaders',[]) and '1.21.1' in v.get('game_versions',[])]
+              src='unfiltered+local filter'
+          info=['### e4all (Fabric 1.21.1)', '', f'- data source: {src}', '']
+          if not data:
+              info.append('Modrinth API 无数据；请直接访问 https://modrinth.com/project/e4all/versions')
+          else:
+              data.sort(key=lambda v:v.get('date_published',''), reverse=True)
+              for v in data[:3]:
+                  info += [f"#### `{v.get('version_number')}` — {v.get('name')} ({v.get('date_published')})", '']
+                  for f in v.get('files',[]):
+                      url=f['url']; name=f['filename']
+                      info.append(f"- [{name}]({url}) ({f['size']} bytes, primary={f.get('primary')})")
+                      if f.get('primary') and name.endswith('.jar'):
+                          r=subprocess.run(['curl','-fsSL','--max-time','240','-o','dist/'+name,url])
+                          info.append('  - 已下载并附到 release' if r.returncode==0 else '  - 下载失败，请用直链')
+          open('e4all_info.md','w').write('\n'.join(info)+'\n')
+          print('\n'.join(info))
+          PY
+          echo '=== dist ==='; ls -la dist/
+
+      - name: Post to issue #1
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: 1,
+              body: fs.readFileSync('e4all_info.md','utf8')
+            });
+
+      - name: Add to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.29-fabric
+          append_body: true
+          body_path: e4all_info.md
+          files: dist/*
