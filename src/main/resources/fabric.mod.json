@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "arforcemobile",
+  "version": "${version}",
+  "name": "AR Force Mobile (Fabric)",
+  "description": "Mobile-only fixes for Accelerated Rendering under shader translation layers (MobileGlues / gl4es / LTW). Fabric port.",
+  "authors": [
+    "arforcemobile",
+    "Fabric port"
+  ],
+  "contact": {
+    "sources": "https://github.com/DreamRealm-Dev/ar-force-mobile"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.arforcemobile.ARForceMobile"
+    ]
+  },
+  "mixins": [
+    "arforcemobile.mixins.json",
+    "arforcemobile.immediatelyfast.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "acceleratedrendering": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/mUYW9Rw2ae"
+      }
+    }
+  }
+}

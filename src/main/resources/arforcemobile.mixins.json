@@ -1,0 +1,41 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "package": "com.arforcemobile.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AvailabilityUtilsMixin",
+    "ImmutableBufferSafeMapMixin",
+    "ImmutableBufferStorageFlagsMixin",
+    "MappedBufferClientModeMixin",
+    "MutableBufferClientModeHookMixin",
+    "AcceleratedBufferSourceFlushMixin",
+    "ComputeShaderMixin",
+    "ComputeShaderProgramLoaderMixin",
+    "ForceBaseVertexMixin",
+    "CoreFeatureMixin",
+    "BaseVertexBatchMixin",
+    "BaseVertexContextAccessor",
+    "SimpleLayerContextsAccessor",
+    "AcceleratedTextRenderingFeatureMixin",
+    "ModsFeatureMixin",
+    "AcceleratedItemRenderingFeatureMixin",
+    "AcceleratedEntityRenderingFeatureMixin",
+    "ContraptionFilterMixin",
+    "AcceleratedBufferSourceSyncMixin",
+    "ProfilerGameRendererMixin",
+    "ProfilerLevelRendererMixin",
+    "ProfilerSodiumWorldRendererMixin",
+    "ProfilerEntityRenderDispatcherMixin",
+    "ProfilerBlockEntityRenderDispatcherMixin",
+    "ProfilerParticleEngineMixin",
+    "ProfilerDebugRendererMixin",
+    "ProfilerItemInHandRendererMixin",
+    "ProfilerGuiMixin",
+    "ProfilerScreenMixin",
+    "ProfilerPostChainMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,106 @@
+name: Build & report
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Resolve fabric-loom version
+        id: loom
+        shell: bash
+        run: |
+          REL=$(curl -fsSL --max-time 60 \
+            https://maven.fabricmc.net/net/fabricmc/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml \
+            | grep -oP '(?<=<release>)[^<]+' | head -1 || true)
+          if [ -z "$REL" ]; then REL="1.10.5"; fi
+          echo "version=$REL" >> "$GITHUB_OUTPUT"
+          sed -i "s/id 'fabric-loom' version '[^']*'/id 'fabric-loom' version '$REL'/" build.gradle
+          echo "Using fabric-loom $REL"
+          grep "fabric-loom" build.gradle
+
+      - name: Gradle wrapper
+        run: chmod +x ./gradlew && ./gradlew --version
+
+      - name: Build
+        id: gradle
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew build --stacktrace --no-daemon 2>&1 | tee build.log
+          echo "status=ok" >> "$GITHUB_OUTPUT"
+
+      - name: Collect outputs
+        if: always()
+        id: collect
+        shell: bash
+        run: |
+          echo '=== jars ===' > summary.txt
+          find build/libs -type f -name '*.jar' -printf '%f %s bytes\n' 2>/dev/null >> summary.txt || true
+          echo '' >> summary.txt
+          echo '=== loom version ===' >> summary.txt
+          echo "${{ steps.loom.outputs.version }}" >> summary.txt
+          echo '' >> summary.txt
+          echo '=== errors (grep) ===' >> summary.txt
+          grep -nE 'error:|FAILURE:|What went wrong|Caused by:|Could not resolve|Execution failed|Compilation failed' build.log 2>/dev/null | head -120 >> summary.txt || true
+          echo '' >> summary.txt
+          echo '=== log tail ===' >> summary.txt
+          tail -c 30000 build.log 2>/dev/null >> summary.txt || true
+          # GitHub comment body limit is 65536 chars
+          head -c 60000 summary.txt > comment.txt
+          echo "size=$(wc -c < comment.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Post build log to issue #1
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('comment.txt', 'utf8');
+            const status = '${{ steps.gradle.outcome }}';
+            const loom = '${{ steps.loom.outputs.version }}';
+            const run = context.runId;
+            const head = [
+              `### Build run #${run}`,
+              '',
+              `- outcome: **${status}**`,
+              `- loom: ${loom}`,
+              `- commit: ${context.sha.slice(0,7)}`,
+              `- comment bytes: ${'${{ steps.collect.outputs.size }}'}`,
+              '',
+              '<details><summary>full report</summary>',
+              '',
+              '```text'
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: head + '\n' + body + '\n```\n</details>'
+            });
+
+      - name: Upload jar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ar-force-mobile-fabric
+          path: |
+            build/libs/*.jar
+            build.log
+          if-no-files-found: warn

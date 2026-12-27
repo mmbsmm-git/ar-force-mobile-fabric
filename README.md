@@ -1,0 +1,93 @@
+# AR Force Mobile — Fabric 1.21.1 适配版
+
+把 [`DreamRealm-Dev/ar-force-mobile`](https://github.com/DreamRealm-Dev/ar-force-mobile)（**NeoForge 1.21.1 / client-side / MIT**）移植到 Fabric 1.21.1，用于解决
+「加速渲染正运行在不受支持的环境中，加速渲染将不会生效」这条聊天提示。
+
+上游版本：`1.3.29`（`build/libs/ar-force-mobile-1.3.29.jar` 同版）。
+目标整合包：MC 1.21.1 + Fabric Loader 0.20.1 + `acceleratedrendering-1.0.11-1.21.1-alpha-fabric.1.jar`。
+
+---
+
+## 为什么在 Fabric 上能生效
+
+上游 53 个 mixin 中，**20 个的目标是 `com.github.argon4w.acceleratedrendering.*`**。
+逐个与包内 `acceleratedrendering-1.0.11-1.21.1-alpha-fabric.1.jar` 的类表比对，**20/20 全部命中**：
+reFabricated（Fabric 移植版）与原版共用同一套包名/类名，只是装配层不同。因此核心补丁原样可用。
+
+| 补丁 | 作用 |
+|---|---|
+| `AvailabilityUtilsMixin` | 绕过 `GL_RENDERER` 对 MobileGlues / gl4es / LTW 的黑名单 |
+| `ForceBaseVertexMixin` | 强制 BASEVERTEX 绘制 + SSBO 原子重写 |
+| `CoreFeatureMixin` | 手机端热注入 `force_translucent_acceleration=DISABLED`、`debug_context=DISABLED` |
+| `ImmutableBuffer*`/`MappedBuffer*`/`MutableBuffer*` | GLES 上缓冲映射与存储标志的兼容处理 |
+| `ComputeShader*`/`Gl*`/`BaseVertex*` | compute shader 加载、GL 句柄与合批路径修补 |
+| `Accelerated*FeatureMixin` | 实体/物品/文本加速分项开关 |
+| `If*Mixin` | AR × ImmediatelyFast 泄漏修复 |
+
+## 装配层改了什么
+
+新增 `com.arforcemobile.compat` 三个类，把 NeoForge API 换成等价实现：
+
+| 上游 | Fabric 版 |
+|---|---|
+| `ModList` / `ModLoadingContext` | `ARFMods` → `FabricLoader` |
+| `ModConfigSpec` | `ARFConfigSpec`：同名同键的极简 TOML 层，`config/arforcemobile-client.toml` 旧文件直接沿用 |
+| `NeoForge.EVENT_BUS` / `@SubscribeEvent` | `ARFEvents` → `ClientCommandRegistrationCallback`、`ClientTickEvents`、`ClientPlayConnectionEvents` |
+| `@Mod` | `ClientModInitializer` |
+| `neoforge.mods.toml` | `fabric.mod.json` |
+
+事件对应关系：`RegisterClientCommandsEvent` → `ClientCommandRegistrationCallback`；
+`ClientTickEvent.Post` → `ClientTickEvents.END_CLIENT_TICK`；
+`ClientPlayerNetworkEvent.LoggingOut` → `ClientPlayConnectionEvents.DISCONNECT`；
+`RenderFrameEvent.Pre/Post` → `ClientTickEvents.START/END_CLIENT_TICK`（**近似，见下方限制**）；
+`RenderFrameEvent.Pre` 的一次性启动监听 → `ARFEvents.onFirstFrame`（内部自注销）。
+
+## 裁掉了什么
+
+上游有 20 个 mixin 深度绑定 **Flywheel 1.0.6 / Create**（`dev.engine_room.flywheel.*`、`com.simibubi.create.*`），
+以及 4 个支撑类（`ARFDivisorState`、`ARFLightState`、`ARFOitState`、`ARFMemCompare`）。
+本整合包不含 Flywheel / Create，故把这部分整体裁掉，改为 3 个轻量同名桩类保留 `/arforce` 命令契约。
+
+原 `arforcemobile.mixins.json` 的 49 项 → 保留 **30 项**，另加 `arforcemobile.immediatelyfast.mixins.json` 的 3 项。
+两个配置都是 `required:false` / `defaultRequire:0`，目标类缺失时静默跳过，不会因缺 mod 而崩。
+
+## 构建
+
+需要 JDK 21（Gradle 9.2.1 / Fabric Loom 1.17.21）。`libs/` 下已放好三个与目标整合包版本一致的编译期 jar。
+
+```bash
+./gradlew build
+# 产物：build/libs/ar-force-mobile-fabric-1.3.29+fabric-1.21.1.jar
+```
+
+把产物丢进 `mods/`，与 `acceleratedrendering` 一起装，用 MobileGlues 启动。
+`fabric.mod.json` 里 `depends` 只要求 `fabric-api`，对 `acceleratedrendering` 是 `suggests`，
+与上游「可选依赖，未装时静默跳过」一致。
+
+## 命令与配置
+
+`/arforce status`、`s5 on|off|status`、`ubo on|off`、`light tri_linear|off`、
+`oit on|off`、`ifleak status|fix on|off|reset`、`gui|text|modernui|translucent on|off|status`
+全部保留。桌面环境执行会回 `mobile-only`。
+
+配置文件 `config/arforcemobile-client.toml`，键名与上游完全一致（25 个键，含
+`mobile_auto_enable`、`draw_method`、`disable_translucent_acceleration` 等）。
+`-Darforcemobile.*` 模拟/诊断参数不变。
+
+## 已知限制
+
+1. **未做实机启动验证**：本适配是在沙盒里按字节码/类名对照 + 静态引用检查完成的，
+   没有跑真实 Gradle 构建与手机端启动。首次使用建议先看 `latest.log` 里
+   `[ARForceMobile] Renderer = ... -> mobile=true` 与 `NATIVE_BATCHED` 一类日志。
+2. **帧事件是 tick 近似**：Fabric API 没有 `RenderFrameEvent` 的帧头/帧尾钩子，
+   `ARBench`（默认关）与 `ARFProfilerBootstrap`（默认关）的帧周期采样改挂在客户端 tick 上。
+   这两个诊断模块的数值口径与上游不同，**不要拿来做 A/B 对比**；核心渲染补丁不受影响。
+3. **Flywheel/Create 路径缺失**：`/arforce s5`、`light`、`oit` 在无 Flywheel 时是 no-op
+   （命令仍可调用并回显状态）。要恢复需连同上游那 20 个 mixin 一起移植。
+4. **实验性质不变**：上游自己标注性能数据方差约 ±10%、部分功能为设计稿，本移植照单全收。
+5. 上游 AR 官方立场是「需要 OpenGL 4.6、移动设备不受支持」，本 mod 属于社区绕过方案，
+   出问题不要向 AR 作者反馈。
+
+## 许可
+
+MIT，与上游一致（见 `LICENSE`）。

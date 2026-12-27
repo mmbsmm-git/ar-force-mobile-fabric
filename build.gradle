@@ -1,0 +1,55 @@
+plugins {
+    id 'fabric-loom' version '1.17.21'
+    id 'java-library'
+    id 'maven-publish'
+}
+
+version = project.mod_version + '+fabric-1.21.1'
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.terraformersmc.com/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // 编译期引用 AR / Sodium / ImmediatelyFast 的类；运行时由整合包提供。
+    // 三个 jar 与整合包内实际版本一致，已放在 libs/ 下，开箱即可编译。
+    compileOnly files(
+            "libs/acceleratedrendering-1.0.11-1.21.1-alpha-fabric.1.jar",
+            "libs/sodium-fabric-0.8.15+mc1.21.1.jar",
+            "libs/ImmediatelyFast-Fabric-1.6.15+1.21.1.jar"
+    )
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+}
+
+jar {
+    from('LICENSE') { rename { "${it}_${project.archives_base_name}" } }
+}
