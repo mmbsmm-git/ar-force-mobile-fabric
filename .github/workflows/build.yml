@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -109,3 +109,71 @@ jobs:
             build/libs/*.jar
             build.log
           if-no-files-found: warn
+
+      # 顺手解决 Modrinth 手机端下载弹窗选不了版本/加载器的问题：
+      # 在 runner 上直接调 Modrinth API 筛 1.21.1 + Fabric，把 jar 与直链一起放进 release。
+      - name: Fetch e4all Fabric jar (1.21.1)
+        if: steps.gradle.outcome == 'success'
+        id: e4all
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p dist
+          cp build/libs/*.jar dist/ 2>/dev/null || true
+          curl -fsSL --max-time 60 --get "https://api.modrinth.com/v2/project/e4all/version" \
+            --data-urlencode 'loaders=["fabric"]' \
+            --data-urlencode 'game_versions=["1.21.1"]' \
+            -o mr_versions.json || echo '[]' > mr_versions.json
+          python3 - <<'PY'
+          import json, os, subprocess
+          try:
+              data = json.load(open('mr_versions.json'))
+          except Exception:
+              data = []
+          info = ['### e4all (Fabric 1.21.1)', '']
+          if not data:
+              info.append('Modrinth API 未返回版本（可能被限流），请手动访问版本页。')
+          else:
+              data.sort(key=lambda v: v.get('date_published',''), reverse=True)
+              v = data[0]
+              info += [f"- version: `{v.get('version_number')}`", f"- name: {v.get('name')}",
+                       f"- published: {v.get('date_published')}", '']
+              for f in v.get('files', []):
+                  if f.get('primary') or f['filename'].endswith('.jar'):
+                      url = f['url']
+                      info.append(f"- [{f['filename']}]({url}) ({f['size']} bytes)")
+                      out = 'dist/' + f['filename']
+                      r = subprocess.run(['curl','-fsSL','--max-time','180','-o',out,url])
+                      if r.returncode == 0:
+                          info.append(f"  - 已一并放进本 release")
+                      else:
+                          info.append(f"  - 下载失败，请点上面的直链")
+          open('e4all_info.md','w').write('\n'.join(info) + '\n')
+          print('\n'.join(info))
+          PY
+          echo '=== dist ==='
+          ls -la dist/
+
+      - name: Publish release
+        if: steps.gradle.outcome == 'success'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.3.29-fabric
+          name: AR Force Mobile — Fabric 1.21.1 (build ${{ github.run_number }})
+          body_path: e4all_info.md
+          files: dist/*
+          generate_release_notes: false
+
+      - name: Post e4all link to issue #1
+        if: steps.gradle.outcome == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('e4all_info.md', 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 1,
+              body: body + '\nRelease: https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/tag/v1.3.29-fabric'
+            });
