@@ -71,7 +71,7 @@ public final class ARFConfigSpec {
                 sb.append("# ").append(c.replace("\n", "\n# ")).append('\n');
             }
             Object v = e.getValue();
-            sb.append(e.getKey()).append(" = ").append(v instanceof String ? '"' + v + '"' : v).append('\n');
+            sb.append(e.getKey()).append(" = ").append(v instanceof String ? "\"" + v + "\"" : v).append('\n');
         }
         Files.writeString(file, sb.toString(), StandardCharsets.UTF_8);
         LOGGER.info("[ARForceMobile] wrote default config to {}", file);

@@ -24,8 +24,10 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // 编译期引用 AR / Sodium / ImmediatelyFast 的类；运行时由整合包提供。
-    // 三个 jar 与整合包内实际版本一致，已放在 libs/ 下，开箱即可编译。
-    compileOnly files(
+    // 必须用 modCompileOnly 让 Loom 把 jar 从 intermediary 重映射到 named，
+    // 否则 AR jar 里对 MC 类的引用（如 class_1921）无法与 named 源码对接。
+    // 三个 jar 与目标整合包内实际版本一致，已放在 libs/ 下。
+    modCompileOnly files(
             "libs/acceleratedrendering-1.0.11-1.21.1-alpha-fabric.1.jar",
             "libs/sodium-fabric-0.8.15+mc1.21.1.jar",
             "libs/ImmediatelyFast-Fabric-1.6.15+1.21.1.jar"
