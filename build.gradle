@@ -53,3 +53,14 @@ java {
 jar {
     from('LICENSE') { rename { "${it}_${project.archives_base_name}" } }
 }
+
+// 上游是 NeoForge 项目，mixin 目标多为第三方 mod 的类（AR / ImmediatelyFast / Sodium）。
+// Loom 的 Mixin annotation processor 会为这些类生成 refmap 并做静态 hierarchy 校验，
+// 因目标类的父类信息不在映射表内而误报；这里关掉 AP，改由 Loom 的 remapJar 在
+// 重映射阶段直接处理 @Inject/@Redirect 的描述符（MC 目标），第三方目标用
+// @Mixin(remap = false) 原样保留。
+afterEvaluate {
+    tasks.named('compileJava', JavaCompile).configure {
+        options.annotationProcessorPath = files()
+    }
+}
