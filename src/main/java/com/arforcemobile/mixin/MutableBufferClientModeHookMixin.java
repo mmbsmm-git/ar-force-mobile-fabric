@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   GL_INVALID_OPERATION（扩容流程 beforeExpand 会调它），直接取消；
  * - delete()：释放客户端内存并移出上传注册表。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.MutableBuffer")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.MutableBuffer", remap = false)
 public abstract class MutableBufferClientModeHookMixin {
 
     @Inject(method = "unmap()V", at = @At("HEAD"), cancellable = true, remap = false)

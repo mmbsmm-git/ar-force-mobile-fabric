@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * MGL 已改用 INDIRECT 绘制方法，理论上实体加速应恢复正常；若仍异常，可设置
  * `disable_entity_acceleration=true` 强制关闭来做 A/B。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.entities.AcceleratedEntityRenderingFeature")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.entities.AcceleratedEntityRenderingFeature", remap = false)
 public class AcceleratedEntityRenderingFeatureMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

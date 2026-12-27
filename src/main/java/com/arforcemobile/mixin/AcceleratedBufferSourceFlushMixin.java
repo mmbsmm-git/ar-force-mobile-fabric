@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * 顶点属性 VAO 只在 layout 变化时绑定一次，不能靠 bind 时机上传，必须在源头统一 flush。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource", remap = false)
 public class AcceleratedBufferSourceFlushMixin {
 
     @Inject(method = "prepareBuffers", at = @At("HEAD"), remap = false)

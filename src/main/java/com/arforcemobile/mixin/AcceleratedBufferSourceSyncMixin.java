@@ -42,7 +42,7 @@ import java.util.Set;
  *   空层无 draw 无需同步；entity_sync_fix 关闭时原样放行（行为不变）。
  * Redirect require=0：AR 版本字节码变动时静默跳过，退回旧行为，不影响闪烁修复。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource", remap = false)
 public class AcceleratedBufferSourceSyncMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

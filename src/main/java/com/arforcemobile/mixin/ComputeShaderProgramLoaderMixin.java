@@ -23,7 +23,7 @@ import java.util.Map;
  * 非手机环境、或已通过 -Darforcemobile.enableSSBOFix=true 重新启用 SSBO、
  * 或处于 MGL/INDIRECT 分支时，不拦截，维持原行为。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.programs.ComputeShaderProgramLoader")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.programs.ComputeShaderProgramLoader", remap = false)
 public class ComputeShaderProgramLoaderMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

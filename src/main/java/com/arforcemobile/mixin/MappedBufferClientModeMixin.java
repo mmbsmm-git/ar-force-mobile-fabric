@@ -32,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * 扩容：afterExpand() 会重新调用 map()，TAIL 钩子按新的 getSize() 重新分配客户端内存。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.MappedBuffer")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.MappedBuffer", remap = false)
 public abstract class MappedBufferClientModeMixin implements ARClientBufferView {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

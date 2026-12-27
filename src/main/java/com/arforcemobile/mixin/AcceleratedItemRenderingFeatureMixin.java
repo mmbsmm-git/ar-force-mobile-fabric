@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 旧版 MG/gl4es 在 BASEVERTEX 下 GUI 加速会导致 UI 不显示/闪烁；MGL 已改用 INDIRECT，
  * 因此保留 GUI 加速。`disable_item_acceleration` 仍可作为所有手机环境的 A/B 总开关。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.items.AcceleratedItemRenderingFeature")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.items.AcceleratedItemRenderingFeature", remap = false)
 public class AcceleratedItemRenderingFeatureMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

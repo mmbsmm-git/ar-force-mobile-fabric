@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * 只改运行期返回值，不改 AR 的配置文件；桌面环境完全不拦截。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.CoreFeature")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.CoreFeature", remap = false)
 public class CoreFeatureMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

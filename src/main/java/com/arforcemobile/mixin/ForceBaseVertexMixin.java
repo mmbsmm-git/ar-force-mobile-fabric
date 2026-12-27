@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 返回值被环境对象长期持有，因此安全闸必须在该次调用前就已判定（见
  * ARClientBufferUploader.clientModeActive() 的三条置位来源）。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.CoreFeature")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.CoreFeature", remap = false)
 public class ForceBaseVertexMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

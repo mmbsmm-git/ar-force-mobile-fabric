@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * AR 自带的 compat.immediatelyfast.mixins.WrappedRenderLayerMixin 已经注入了这三个方法，
  * 重复注入会互相覆盖。IF 是可选依赖，用 targets 字符串 + 配置 required:false 静默跳过。
  */
-@Mixin(targets = "net.raphimc.immediatelyfast.feature.batching.BatchingBuffers$WrappedRenderLayer")
+@Mixin(targets = "net.raphimc.immediatelyfast.feature.batching.BatchingBuffers$WrappedRenderLayer", remap = false)
 public class IfWrappedRenderLayerMixin implements ARFOriginalRenderType {
 
     @Unique

@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * 保留 AR 的 glNamedBufferStorage，否则原生路径会被降级。
  * 桌面环境零改动。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.ImmutableBuffer")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.ImmutableBuffer", remap = false)
 public abstract class ImmutableBufferStorageFlagsMixin {
 
     @Redirect(method = "<init>(JI)V",

@@ -27,7 +27,7 @@ import java.util.List;
  *  - runBefore/runAfter/bindDrawBuffers/unbindVertexArray: 边界处提交残留组;
  *  - clearBuffers: 清空帧状态。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource", remap = false)
 public class BaseVertexBatchMixin {
 
     @Inject(method = "drawBuffers", at = @At("HEAD"))

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.utils.AvailabilityUtils")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.utils.AvailabilityUtils", remap = false)
 public class AvailabilityUtilsMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

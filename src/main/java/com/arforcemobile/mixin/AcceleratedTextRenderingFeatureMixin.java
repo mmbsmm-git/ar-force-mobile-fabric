@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  *
  * 这些环境在 BASEVERTEX 下文本会闪烁/不显示；MGL 已改用 INDIRECT，因此保留 AR 文本加速。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.text.AcceleratedTextRenderingFeature")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.text.AcceleratedTextRenderingFeature", remap = false)
 public class AcceleratedTextRenderingFeatureMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

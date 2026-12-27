@@ -28,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 另承担 mapMode=tier1 的强制模拟：即使持久映射成功也解除后以下降级标志重映射，
  * 用于在映射正常的设备（8Gen1）上复现 610 的 tier-1 运行路径做跑分对照。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.ImmutableBuffer")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.buffers.ImmutableBuffer", remap = false)
 public abstract class ImmutableBufferSafeMapMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

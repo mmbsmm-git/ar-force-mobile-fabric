@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 与 IfWrappedRenderLayerMixin 各自 @Inject 同一个构造器 TAIL，互不依赖；
  * 两个 mixin 都不碰 equals/hashCode（AR 自己注入了它们）。
  */
-@Mixin(targets = "net.raphimc.immediatelyfast.feature.batching.BatchingBuffers$WrappedRenderLayer")
+@Mixin(targets = "net.raphimc.immediatelyfast.feature.batching.BatchingBuffers$WrappedRenderLayer", remap = false)
 public class IfWrapperLeakWatchMixin {
 
     /** 类初始化时读一次系统属性；默认 false ⇒ 热路径零分配、零日志。 */

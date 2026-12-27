@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  *   -Darforcemobile.enableSSBOFix=true
  * 即可回到原 SSBO 路径，无需改代码。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.programs.ComputeShader")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.backends.programs.ComputeShader", remap = false)
 public class ComputeShaderMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
  * 注意:Mixin 的 @Accessor 要求返回类型与字段类型描述符完全一致——
  * 字段是 fastutil 的 ReferenceArrayList,返回 java.util.List 会匹配失败(InvalidAccessorException)。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.layers.storage.SimpleLayerContexts")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.layers.storage.SimpleLayerContexts", remap = false)
 public interface SimpleLayerContextsAccessor {
 
     @Accessor("contexts")

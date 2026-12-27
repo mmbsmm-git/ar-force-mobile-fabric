@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * MGL 已改用 INDIRECT，因此保留 ModernUI 加速；旧版 MG/gl4es 在 BASEVERTEX 下
  * ModernUI 会闪烁/不显示，所以继续关闭。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.mods.ModsFeature")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.features.mods.ModsFeature", remap = false)
 public class ModsFeatureMixin {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("arforcemobile");

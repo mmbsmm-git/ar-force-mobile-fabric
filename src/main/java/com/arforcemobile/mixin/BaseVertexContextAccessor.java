@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
  *  - baseVertex: 顶点缓冲偏移
  *  - elementBuffer: RenderSystem 共享顺序索引缓冲(所有 context 同 mode 共用)
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.draw.basevertex.BaseVertexDrawContextPool$DrawContext")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.draw.basevertex.BaseVertexDrawContextPool$DrawContext", remap = false)
 public interface BaseVertexContextAccessor {
 
     @Accessor("count")

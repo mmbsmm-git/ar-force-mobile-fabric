@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  *   计数：每次调用 CALLS++；"键可规范化"（instanceof + original != null）时 CANON++；
  *   但只有 fixEnabled() 时才真的返回 original —— 这样 A/B 两相的计数口径一致，差别只体现在 arBuilders。
  */
-@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource")
+@Mixin(targets = "com.github.argon4w.acceleratedrendering.core.buffers.accelerated.AcceleratedBufferSource", remap = false)
 public class IfLayerKeyCanonicalizeMixin {
 
     @ModifyArg(method = "getBuffer",

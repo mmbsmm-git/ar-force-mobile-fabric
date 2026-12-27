@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Sodium 是可选依赖：本 mixin 用 targets 字符串注册，Sodium 不在时由配置的
  * required:false 静默跳过（编译期用 libs/ 下的 dev-only stub 提供签名）。
  */
-@Mixin(targets = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer")
+@Mixin(targets = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer", remap = false)
 public class ProfilerSodiumWorldRendererMixin {
 
     @Inject(method = "setupTerrain(Lnet/minecraft/client/Camera;Lnet/caffeinemc/mods/sodium/client/render/viewport/Viewport;ZZ)V",
