@@ -62,6 +62,9 @@ public final class ARFDiagnostics {
                 autoEnable, force, ARMapMode.mode());
         LOGGER.info("[ARForceMobile] probes: plainMap={} persistentMap={} | AvailabilityUtils.isAvailable()={}",
                 plain, persistent, isAvailable);
+        LOGGER.info("[ARForceMobile] non-deterministic probe failures (throttled in log): "
+                        + "glCreateBuffers=0 x{}, call-exception x{}",
+                ARMapProbe.zeroBufferFailures(), ARMapProbe.probeCallFailures());
 
         if (!mobile) {
             LOGGER.warn("[ARForceMobile] >>> VERDICT: not detected as mobile. All patches are inert. "
@@ -70,9 +73,20 @@ public final class ARFDiagnostics {
             LOGGER.warn("[ARForceMobile] >>> VERDICT: mobile_auto_enable=false. "
                     + "Fix: set true in config/arforcemobile-client.toml or -Darforcemobile.mobileAutoEnable=true.");
         } else if (!plain && !persistent && !ARMapMode.isForceClient() && !force) {
-            LOGGER.warn("[ARForceMobile] >>> VERDICT: both map probes failed -> this mod itself disabled AR "
-                    + "(safety gate against SIGSEGV). Fix: -Darforcemobile.mapMode=client "
-                    + "(tier-2) or -Darforcemobile.forceEnable=true (unconditional, risky).");
+            int zero = ARMapProbe.zeroBufferFailures();
+            int calls = ARMapProbe.probeCallFailures();
+            if (zero > 0 || calls > 0) {
+                LOGGER.warn("[ARForceMobile] >>> VERDICT: probes never got a deterministic result "
+                        + "(glCreateBuffers=0 x{}, call-exception x{}) -> GL context / function pointers "
+                        + "not ready; the safety gate keeps AR off. This is NOT 'driver rejected mapping'. "
+                        + "Check whether the GL context exists at JOIN, then retry; "
+                        + "-Darforcemobile.mapMode=client or -Darforcemobile.forceEnable=true for A/B.", zero, calls);
+            } else {
+                LOGGER.warn("[ARForceMobile] >>> VERDICT: both map probes reported no usable mapping "
+                        + "-> this mod itself disabled AR (safety gate against SIGSEGV). "
+                        + "Fix: -Darforcemobile.mapMode=client (tier-2) or "
+                        + "-Darforcemobile.forceEnable=true (unconditional, risky).");
+            }
         } else if (!"true".equals(isAvailable)) {
             LOGGER.warn("[ARForceMobile] >>> VERDICT: isAvailable() still false although the gate should allow AR. "
                     + "If the '[ARForceMobile] AvailabilityUtils mixin applied (gate reachable)' line is MISSING, "

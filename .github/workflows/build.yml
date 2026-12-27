@@ -158,7 +158,7 @@ jobs:
         if: steps.gradle.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.30-fabric
+          tag_name: v1.3.31-fabric
           name: AR Force Mobile — Fabric 1.21.1 (build ${{ github.run_number }})
           body_path: e4all_info.md
           files: dist/*
@@ -175,5 +175,5 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: 1,
-              body: body + '\nRelease: https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/tag/v1.3.30-fabric'
+              body: body + '\nRelease: https://github.com/' + context.repo.owner + '/' + context.repo.repo + '/releases/tag/v1.3.31-fabric'
             });

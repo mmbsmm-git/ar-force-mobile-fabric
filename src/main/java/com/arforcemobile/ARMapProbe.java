@@ -58,6 +58,51 @@ public final class ARMapProbe {
     /** 新口径探针的日志（含旧口径交叉结论）每次会话只打一次（A5：每条路径最多一次）。 */
     private static boolean loggedProbe;
 
+    /**
+     * 1.3.31 日志限流：非确定性失败（glCreateBuffers 返回 0 / 调用抛异常）按 B3 语义
+     * 必须「不缓存、下次重试」，但旧版每次重试都打 WARN（异常路径还带整段堆栈），
+     * 在 isAvailable() 被高频调用时会刷屏。这里只限流日志，不阻断调用、不写缓存，
+     * 判定语义完全不变：首次打一条完整 WARN，之后每 60 秒最多一条计数汇总。
+     */
+    private static final long SUMMARY_INTERVAL_NANOS = 60_000_000_000L;
+    private static final java.util.concurrent.atomic.AtomicInteger ZERO_BUFFER_FAILURES =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicInteger CALL_FAILURES =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicLong LAST_ZERO_SUMMARY_NANOS =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong LAST_CALL_SUMMARY_NANOS =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    private static void logThrottled(String what, Throwable t,
+                                     java.util.concurrent.atomic.AtomicInteger counter,
+                                     java.util.concurrent.atomic.AtomicLong lastSummary) {
+        int n = counter.incrementAndGet();
+        if (n == 1) {
+            if (t == null) {
+                LOGGER.warn("[ARForceMobile] Map probe: {} (further identical failures are throttled, not spammed)", what);
+            } else {
+                LOGGER.warn("[ARForceMobile] Map probe: {} (further identical failures are throttled, not spammed)", what, t);
+            }
+            lastSummary.set(System.nanoTime());
+            return;
+        }
+        long last = lastSummary.get();
+        long now = System.nanoTime();
+        if (now - last >= SUMMARY_INTERVAL_NANOS && lastSummary.compareAndSet(last, now)) {
+            LOGGER.warn("[ARForceMobile] Map probe: {} x{} since first failure (throttled summary)", what, n);
+        }
+    }
+
+    /** 1.3.31 供 DIAG 报告使用：非确定性失败的真实次数。 */
+    public static int zeroBufferFailures() {
+        return ZERO_BUFFER_FAILURES.get();
+    }
+
+    public static int probeCallFailures() {
+        return CALL_FAILURES.get();
+    }
+
     private ARMapProbe() {
     }
 
@@ -146,6 +191,8 @@ public final class ARMapProbe {
         try {
             buffer = GL46.glCreateBuffers();
             if (buffer == 0) {
+                logThrottled("glCreateBuffers returned 0, will retry later", null,
+                        ZERO_BUFFER_FAILURES, LAST_ZERO_SUMMARY_NANOS);
                 return false; // 调用失败：不缓存
             }
             String branch;
@@ -191,7 +238,8 @@ public final class ARMapProbe {
             return ok;
         } catch (Throwable t) {
             // 与 B3 一致：调用失败/异常不缓存，下次重试。
-            LOGGER.warn("[ARForceMobile] Map probe(tier1): call failed, will retry later", t);
+            logThrottled("tier1 probe call failed, will retry later", t,
+                    CALL_FAILURES, LAST_CALL_SUMMARY_NANOS);
             return false;
         } finally {
             if (buffer != 0) {
@@ -346,7 +394,8 @@ public final class ARMapProbe {
             int buffer = GL46.glCreateBuffers();
             if (buffer == 0) {
                 // 1.3.24（B3）：同 plainMapWorks —— 不缓存，下次重试。
-                LOGGER.warn("[ARForceMobile] Map probe: glCreateBuffers returned 0, will retry later");
+                logThrottled("glCreateBuffers returned 0, will retry later", null,
+                        ZERO_BUFFER_FAILURES, LAST_ZERO_SUMMARY_NANOS);
                 return false;
             }
 
@@ -378,7 +427,8 @@ public final class ARMapProbe {
         } catch (Throwable t) {
             // 1.3.24（B3）：调用失败/异常一律不缓存（同为"不确定"），只有明确拿到 NULL 才判假。
             // 函数指针缺失这类硬性失败仍会走到这里，但每次调用重试的代价可忽略。
-            LOGGER.warn("[ARForceMobile] Map probe: persistent mapping probe call failed, will retry later", t);
+            logThrottled("persistent mapping probe call failed, will retry later", t,
+                    CALL_FAILURES, LAST_CALL_SUMMARY_NANOS);
             return false;
         }
     }

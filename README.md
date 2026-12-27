@@ -131,3 +131,19 @@ renderer、mobile 判定、两个 map probe、`AvailabilityUtils.isAvailable()` 
 > 强制放行不等于安全：GLES 上若 `glMapNamedBufferRange(0xC2)` 真的返回 NULL，
 > AR 首次实体渲染会 `memPutFloat(0)` → SIGSEGV。先用 `-Darforcemobile.mapMode=client`
 > （tier-2 客户端内存 + INDIRECT 安全闸），确认能进世界再考虑强制放行。
+
+## 1.3.31：日志刷屏修复
+
+旧版会在 `glCreateBuffers returned 0`（GL 上下文/函数指针未就绪）或探针调用抛异常时，
+**每次重试都打一条 WARN**（异常路径带整段堆栈）。由于这两类属于 B3 定义的
+「非确定性失败」、按设计必须不缓存并下次重试，`isAvailable()` 一旦被高频调用就会刷屏。
+
+1.3.31 只限流日志、**不改判定语义**：首次打一条完整 WARN，之后每 60 秒最多一条
+`xN since first failure (throttled summary)`；`glCreateBuffers=0` 与 `call-exception`
+各有独立计数与时间闸。DIAG 段会额外打印真实失败次数，并据此区分两种完全不同结论：
+
+- 计数 > 0 → 探针**根本没测成**（GL 环境未就绪），不是"驱动不支持映射"
+- 计数 = 0 → 驱动确实返回了不可用结果，安全闸主动关 AR
+
+所以旧日志刷屏本身就是一条线索：它说明探针一直卡在"上下文没就绪"，
+而不是 AR 被黑名单拦下，也不是设备不支持映射。
