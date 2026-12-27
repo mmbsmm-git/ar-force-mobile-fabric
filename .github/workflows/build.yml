@@ -35,15 +35,16 @@ jobs:
           echo "Using fabric-loom $REL"
           grep "fabric-loom" build.gradle
 
-      - name: Gradle wrapper
-        run: chmod +x ./gradlew && ./gradlew --version
-
       - name: Build
         id: gradle
         shell: bash
         run: |
+          chmod +x ./gradlew
+          echo "=== wrapper ===" | tee build.log
+          ./gradlew --version 2>&1 | tee -a build.log
+          echo "=== gradle build ===" | tee -a build.log
           set -o pipefail
-          ./gradlew build --stacktrace --no-daemon 2>&1 | tee build.log
+          ./gradlew build --stacktrace --no-daemon 2>&1 | tee -a build.log
           echo "status=ok" >> "$GITHUB_OUTPUT"
 
       - name: Collect outputs
@@ -56,6 +57,10 @@ jobs:
           echo '' >> summary.txt
           echo '=== loom version ===' >> summary.txt
           echo "${{ steps.loom.outputs.version }}" >> summary.txt
+          echo '' >> summary.txt
+          echo '=== gradle.properties / wrapper ===' >> summary.txt
+          cat gradle.properties >> summary.txt
+          cat gradle/wrapper/gradle-wrapper.properties >> summary.txt
           echo '' >> summary.txt
           echo '=== errors (grep) ===' >> summary.txt
           grep -nE 'error:|FAILURE:|What went wrong|Caused by:|Could not resolve|Execution failed|Compilation failed' build.log 2>/dev/null | head -120 >> summary.txt || true
