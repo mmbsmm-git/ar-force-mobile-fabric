@@ -47,9 +47,22 @@ public final class ARForceEnvironment {
                 || lower.contains("mali")
                 || lower.contains("adreno")
                 || lower.contains("powervr");
+        // 1.3.30：部分 MobileGlues / ANGLE 构建把 GL_RENDERER 改写成 "ANGLE (...)" 或
+        // 只报 GPU 型号但不含上述关键字，导致门禁静默判 desktop -> 所有补丁不生效。
+        // 补一条 Android 运行时兜底，并保留显式强制开关用于现场诊断。
+        String reason = detected ? "renderer keyword" : null;
+        if (!detected && isAndroidRuntime()) {
+            detected = true;
+            reason = "android runtime fallback";
+        }
+        if (!detected && Boolean.TRUE.equals(ARSimArgs.triBool("forceMobile"))) {
+            detected = true;
+            reason = "-Darforcemobile.forceMobile=true";
+        }
         mobile = detected;
 
-        LOGGER.info("[ARForceMobile] Renderer = '{}' -> mobile={}", renderer, detected);
+        LOGGER.info("[ARForceMobile] Renderer = '{}' -> mobile={}{}", renderer, detected,
+                reason == null ? "" : " (via " + reason + ")");
         return detected;
     }
 
@@ -104,6 +117,24 @@ public final class ARForceEnvironment {
         } catch (Throwable t) {
             // ModList not ready or not present; treat as absent and don't cache a permanent failure.
             LOGGER.debug("[ARForceMobile] Could not query FabricLoader for Sodium-like mods", t);
+            return false;
+        }
+    }
+
+    /** 1.3.30：不依赖 GL 字符串的 Android 判定，用于 renderer 关键字缺失时兜底。 */
+    public static boolean isAndroidRuntime() {
+        try {
+            if (System.getenv("ANDROID_ROOT") != null || System.getenv("ANDROID_DATA") != null) {
+                return true;
+            }
+            String vendor = System.getProperty("java.vendor", "").toLowerCase();
+            String vm = System.getProperty("java.vm.name", "").toLowerCase();
+            if (vendor.contains("android") || vm.contains("android") || vm.contains("dalvik")) {
+                return true;
+            }
+            Class.forName("android.os.Build", false, ARForceEnvironment.class.getClassLoader());
+            return true;
+        } catch (Throwable t) {
             return false;
         }
     }

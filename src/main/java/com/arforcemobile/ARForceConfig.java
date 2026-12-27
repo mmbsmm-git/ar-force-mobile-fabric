@@ -25,6 +25,19 @@ public final class ARForceConfig {
             .define("mobile_auto_enable", true);
 
     /**
+     * 1.3.30 诊断/救急开关：手机环境下无条件放行 AR（跳过 buffer-mapping 探针门禁）。
+     * 默认 false。仅当确认设备能跑 AR、但两种探针因 GL 转译层报告不准而误判时使用；
+     * 也可由 -Darforcemobile.forceEnable=true 临时打开，不用改配置文件。
+     * 注意：GLES 上持久映射若真的返回 NULL，强制放行会在首次实体渲染时 SIGSEGV。
+     */
+    public static final ARFConfigSpec.ARFConfigValue<Boolean> FORCE_ENABLE = BUILDER
+            .comment("Mobile only. Bypass the buffer-mapping probe gate and force AvailabilityUtils.isAvailable() to true.",
+                    "Default false. Use -Darforcemobile.forceEnable=true for a one-shot test.",
+                    "WARNING: if persistent mapping really returns NULL on GLES, forcing AR on can SIGSEGV.",
+                    "Desktop is never affected.")
+            .define("force_enable", false);
+
+    /**
      * 强制 AR 使用的绘制方法（手机环境，最高优先级）。
      *
      * 取值大小写不敏感：AUTO | BASEVERTEX | INDIRECT | DEFAULT，非法值按 AUTO。
@@ -481,6 +494,19 @@ public final class ARForceConfig {
             return SAFE_DRAW_METHOD_ON_CLIENT_BUFFER.get();
         } catch (Throwable t) {
             return true;
+        }
+    }
+
+    /** 1.3.30 force_enable 的读取：-Darforcemobile.forceEnable 优先（一次性诊断用）。 */
+    public static boolean forceEnable() {
+        Boolean override = ARSimArgs.triBool("forceEnable");
+        if (override != null) {
+            return override;
+        }
+        try {
+            return FORCE_ENABLE.get();
+        } catch (Throwable t) {
+            return false;
         }
     }
 

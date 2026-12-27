@@ -123,6 +123,8 @@ public final class ARSimArgs {
         ALIASES.put("profileinterval", "profileInterval");
         ALIASES.put("profilewindow", "profileInterval");
         ALIASES.put("profilestride", "profileStride");
+        ALIASES.put("forcemobile", "forceMobile");
+        ALIASES.put("forceenable", "forceEnable");
     }
 
     /** 本 JVM 里实际存在的所有 arforcemobile.* 属性：后缀（原样）→ 完整属性名。 */

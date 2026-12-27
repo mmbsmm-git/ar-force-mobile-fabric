@@ -109,3 +109,25 @@ https://github.com/mmbsmm-git/ar-force-mobile-fabric/releases/tag/v1.3.29-fabric
 ## 许可
 
 MIT，与上游一致（见 `LICENSE`）。
+
+## 1.3.30：「装了没用」怎么定性
+
+进一次世界，看 `logs/latest.log` 里 `[ARForceMobile] ===== DIAG (on JOIN) =====` 这一段。它把
+renderer、mobile 判定、两个 map probe、`AvailabilityUtils.isAvailable()` 的真实返回值和
+`>>> VERDICT` 结论集中打印，用来区分下面四种完全不同的"没用"：
+
+| 现象 | 真因 | 处理 |
+|---|---|---|
+| 完全没有 `[ARForceMobile]` 任何日志 | mod 没加载 / 不是客户端 | 确认 jar 在 `mods/`、`environment=client` |
+| 有 JVM report 但无 `AvailabilityUtils mixin applied (gate reachable)` | mixin 未应用（配置 `required:false`+`defaultRequire:0` 会静默跳过注入点） | 核对 AR jar 版本 `1.0.11-1.21.1-alpha-fabric.1`；贴日志 |
+| `mobile=false` | `GL_RENDERER` 不含 `MobileGlues/gl4es/LTW/Adreno/Mali` 等关键字 | 1.3.30 已加 Android 运行时兜底；仍失败用 `-Darforcemobile.forceMobile=true` |
+| 两个 probe 都 false | **本 mod 自己**把 AR 关了（防 SIGSEGV 安全闸） | `-Darforcemobile.mapMode=client` 走 tier-2，或 `-Darforcemobile.forceEnable=true` 无条件放行（有崩溃风险） |
+
+关键背景：AR 那句 `加速渲染正运行在不受支持的环境中` 由 `AvailabilityUtils.isAvailable()` 决定。
+绕过黑名单（旧版思路）只解决一半——上游 1.3.x 改成**分级门禁**：probe 全失败时会主动
+`setReturnValue(false)`，于是提示照旧出现，看起来像"修复没用"。1.3.30 新增的
+`force_enable`（配置或 `-Darforcemobile.forceEnable=true`）就是用来跳过这道门禁做一次 A/B 的。
+
+> 强制放行不等于安全：GLES 上若 `glMapNamedBufferRange(0xC2)` 真的返回 NULL，
+> AR 首次实体渲染会 `memPutFloat(0)` → SIGSEGV。先用 `-Darforcemobile.mapMode=client`
+> （tier-2 客户端内存 + INDIRECT 安全闸），确认能进世界再考虑强制放行。

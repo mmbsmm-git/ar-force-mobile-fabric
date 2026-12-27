@@ -61,6 +61,9 @@ public class ARForceMobile implements ClientModInitializer {
         // 3) /arforce 命令（内部有 isMobile 闸门，桌面执行会提示 mobile-only）
         ARFEvents.registerClientCommands(ARFClientCommands::register);
 
+        // 3b) 1.3.30：进世界时一次性输出可定性诊断（默认只打几行日志，零运行期开销）
+        ARFDiagnostics.init();
+
         // 4) 可选装配（均默认零开销，与上游一致）
         ARFIfLeakAutoRunner.init();
         ARFAutoEnter.init();

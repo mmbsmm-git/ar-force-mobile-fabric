@@ -22,19 +22,40 @@ public class AvailabilityUtilsMixin {
     private static boolean tier1Logged;
     private static boolean forceClientLogged;
     private static boolean disabledLogged;
+    private static boolean forceEnableLogged;
+    private static boolean gateSkippedLogged;
 
     static {
-        LOGGER.info("[ARForceMobile] AvailabilityUtils mixin applied");
+        LOGGER.info("[ARForceMobile] AvailabilityUtils mixin applied (gate reachable)");
     }
 
     @Inject(method = "isAvailable", at = @At("HEAD"), cancellable = true)
     private static void arforcemobile$forceEnable(CallbackInfoReturnable<Boolean> cir) {
-        if (!ARForceEnvironment.isMobile() || !ARForceConfig.mobileAutoEnable()) {
+        boolean mobile = ARForceEnvironment.isMobile();
+        boolean autoEnable = ARForceConfig.mobileAutoEnable();
+        if (!mobile || !autoEnable) {
+            if (!gateSkippedLogged) {
+                gateSkippedLogged = true;
+                LOGGER.info("[ARForceMobile] Gate SKIPPED: mobile={}, mobile_auto_enable={} "
+                        + "(AR keeps its own decision; override with -Darforcemobile.forceMobile=true "
+                        + "or mobile_auto_enable=true)", mobile, autoEnable);
+            }
             return;
         }
         if (!logged) {
             logged = true;
             LOGGER.info("[ARForceMobile] AvailabilityUtils gate active (map probes + tier ladder decide)");
+        }
+        // 1.3.30：跳过探针门禁的救急/诊断路径。探针在 GL 转译层上可能普遍误报 NULL，
+        // 导致「黑名单已绕过、但 AR 仍被本 mod 自己关掉」的假性失效。
+        if (ARForceConfig.forceEnable()) {
+            if (!forceEnableLogged) {
+                forceEnableLogged = true;
+                LOGGER.warn("[ARForceMobile] FORCE ENABLE: bypassing map probes; AR enabled unconditionally "
+                        + "(may SIGSEGV if persistent mapping really returns NULL)");
+            }
+            cir.setReturnValue(true);
+            return;
         }
         // 逐级选档（1.3.5，依据 8Gen1 四档实测跑分）：
         //  1) 普通映射可用 -> tier-1 去位降级映射【主选】：107.3 分，高于原版 84.4
