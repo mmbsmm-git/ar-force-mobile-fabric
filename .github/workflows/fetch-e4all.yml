@@ -25,11 +25,15 @@ jobs:
             --data-urlencode 'loaders=["fabric"]' \
             --data-urlencode 'game_versions=["1.21.1"]' \
             -o mr_filtered.json -w "http=%{http_code} size=%{size_download}\n" || true
-          echo "=== unfiltered fallback ==="
+          echo "=== project id query ==="
           curl -sS -L --max-time 60 -H "User-Agent: $UA" \
-            "https://api.modrinth.com/v2/project/e4all/version" \
+            "https://api.modrinth.com/v2/project/fB1gJLGX/version" \
             -o mr_all.json -w "http=%{http_code} size=%{size_download}\n" || true
-          head -c 400 mr_filtered.json; echo; echo "--- all ---"; head -c 400 mr_all.json; echo
+          echo "=== project meta ==="
+          curl -sS -L --max-time 60 -H "User-Agent: $UA" \
+            "https://api.modrinth.com/v2/project/fB1gJLGX" \
+            -o mr_project.json -w "http=%{http_code} size=%{size_download}\n" || true
+          head -c 400 mr_filtered.json; echo; echo "--- by id ---"; head -c 400 mr_all.json; echo; echo "--- meta ---"; head -c 300 mr_project.json; echo
 
       - name: Pick and download
         id: pick
@@ -62,7 +66,7 @@ jobs:
                           r=subprocess.run(['curl','-fsSL','--max-time','240','-o','dist/'+name,url])
                           info.append('  - 已下载并附到 release' if r.returncode==0 else '  - 下载失败，请用直链')
           info += ['', '### API 诊断', '']
-          for p in ('mr_filtered.json','mr_all.json'):
+          for p in ('mr_filtered.json','mr_all.json','mr_project.json'):
               try:
                   raw=open(p,encoding='utf-8',errors='replace').read()
                   info.append(f'- `{p}`: {len(raw)} bytes')
