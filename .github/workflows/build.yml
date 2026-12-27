@@ -29,7 +29,7 @@ jobs:
           REL=$(curl -fsSL --max-time 60 \
             https://maven.fabricmc.net/net/fabricmc/fabric-loom/fabric-loom.gradle.plugin/maven-metadata.xml \
             | grep -oP '(?<=<release>)[^<]+' | head -1 || true)
-          if [ -z "$REL" ]; then REL="1.10.5"; fi
+          if [ -z "$REL" ]; then REL="1.16.3"; fi
           echo "version=$REL" >> "$GITHUB_OUTPUT"
           sed -i "s/id 'fabric-loom' version '[^']*'/id 'fabric-loom' version '$REL'/" build.gradle
           echo "Using fabric-loom $REL"
