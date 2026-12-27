@@ -53,12 +53,16 @@ reFabricated（Fabric 移植版）与原版共用同一套包名/类名，只是
 
 ## 构建
 
-需要 JDK 21（Gradle 9.2.1 / Fabric Loom 1.17.21）。`libs/` 下已放好三个与目标整合包版本一致的编译期 jar。
+需要 JDK 21（Gradle 9.4.0 / Fabric Loom 1.16.3）。`libs/` 下已放好三个与目标整合包版本一致的编译期 jar。
 
 ```bash
 ./gradlew build
-# 产物：build/libs/ar-force-mobile-fabric-1.3.29+fabric-1.21.1.jar
+# 产物：build/libs/ar-force-mobile-fabric-1.3.29+fabric-1.21.1.jar  (145,632 bytes)
 ```
+
+**已在 GitHub Actions 实跑通过**（`Build & report`，每次构建把完整日志贴到本仓库 issue #1，便于 API 读取）。
+可直接下载编译好的 jar：
+https://github.com/mmbsmm-git/ar-force-mobile-fabric/releases/tag/v1.3.29-fabric
 
 把产物丢进 `mods/`，与 `acceleratedrendering` 一起装，用 MobileGlues 启动。
 `fabric.mod.json` 里 `depends` 只要求 `fabric-api`，对 `acceleratedrendering` 是 `suggests`，
@@ -76,9 +80,10 @@ reFabricated（Fabric 移植版）与原版共用同一套包名/类名，只是
 
 ## 已知限制
 
-1. **未做实机启动验证**：本适配是在沙盒里按字节码/类名对照 + 静态引用检查完成的，
-   没有跑真实 Gradle 构建与手机端启动。首次使用建议先看 `latest.log` 里
-   `[ARForceMobile] Renderer = ... -> mobile=true` 与 `NATIVE_BATCHED` 一类日志。
+1. **已通过真实 Gradle 构建，但未做手机端实机启动验证**：本适配在 GitHub Actions 上完成编译、
+   access widener 校验与 remapJar，产出可用 jar。首次使用建议先看 `latest.log` 里
+   `[ARForceMobile] Renderer = ... -> mobile=true` 与 AR 的 `NATIVE_BATCHED` 一类日志。
+   构建期有几个 `Cannot remap ...` 提示，来自整合包现有 mod 的 mixin 重映射检查，不影响本 jar。
 2. **帧事件是 tick 近似**：Fabric API 没有 `RenderFrameEvent` 的帧头/帧尾钩子，
    `ARBench`（默认关）与 `ARFProfilerBootstrap`（默认关）的帧周期采样改挂在客户端 tick 上。
    这两个诊断模块的数值口径与上游不同，**不要拿来做 A/B 对比**；核心渲染补丁不受影响。
@@ -87,6 +92,19 @@ reFabricated（Fabric 移植版）与原版共用同一套包名/类名，只是
 4. **实验性质不变**：上游自己标注性能数据方差约 ±10%、部分功能为设计稿，本移植照单全收。
 5. 上游 AR 官方立场是「需要 OpenGL 4.6、移动设备不受支持」，本 mod 属于社区绕过方案，
    出问题不要向 AR 作者反馈。
+
+## 构建期适配要点（供维护）
+
+从 NeoForge 1.21.1 迁到 Fabric 1.21.1 时踩过并已修掉的坑：
+
+| 问题 | 处理 |
+|---|---|
+| `gradlew` 是 CRLF（`/bin/sh^M: bad interpreter`） | 统一转 LF |
+| `CommandSourceStack` vs `FabricClientCommandSource` | 改用 `ClientCommandManager.literal` + `source.sendFeedback/sendError` |
+| Mixin AP 报 "Unable to locate obfuscation mapping"（第三方目标） | 第三方目标 mixin 加 `@Mixin(remap = false)`；禁用 Mixin AP，由 Loom `remapJar` 处理 MC 描述符 |
+| `Cannot access class_1921` / `class_293` | 编译期 jar 从 `compileOnly` 改为 `modCompileOnly`，让 Loom 重映射到 named |
+| `sortOnUpload has private access in RenderType` | 加 `arforcemobile.accesswidener`，`accessible field ... sortOnUpload Z` |
+| Loom 报 "Mod was built with a newer version of Loom" | 统一 Loom 1.16.3 + Gradle 9.4.0；把 ImmediatelyFast 编译期 jar 的 `Fabric-Loom-Version` 元数据规范化到 1.16.3（仅编译期 jar，不影响运行时） |
 
 ## 许可
 
