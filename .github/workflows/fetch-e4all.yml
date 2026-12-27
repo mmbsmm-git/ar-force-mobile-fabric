@@ -33,6 +33,12 @@ jobs:
           curl -sS -L --max-time 60 -H "User-Agent: $UA" \
             "https://api.modrinth.com/v2/project/fB1gJLGX" \
             -o mr_project.json -w "http=%{http_code} size=%{size_download}\n" || true
+          echo "=== versions by ids ==="
+          IDS=$(python3 -c "import json;d=json.load(open('mr_project.json'));print(json.dumps(d.get('versions',[])))" 2>/dev/null || echo '[]')
+          echo "version ids count: $(python3 -c "import json;print(len(json.loads('$IDS')))" 2>/dev/null || echo 0)"
+          curl -sS -L --max-time 60 -H "User-Agent: $UA" --get \
+            "https://api.modrinth.com/v2/versions" --data-urlencode "ids=$IDS" \
+            -o mr_by_ids.json -w "http=%{http_code} size=%{size_download}\n" || true
           head -c 400 mr_filtered.json; echo; echo "--- by id ---"; head -c 400 mr_all.json; echo; echo "--- meta ---"; head -c 300 mr_project.json; echo
 
       - name: Pick and download
@@ -48,6 +54,8 @@ jobs:
               except Exception: return []
           data=load('mr_filtered.json')
           src='filtered'
+          byids=load('mr_by_ids.json')
+          if byids: data=byids; src='versions?ids= (project.versions)'
           if not data:
               data=[v for v in load('mr_all.json')
                     if 'fabric' in v.get('loaders',[]) and '1.21.1' in v.get('game_versions',[])]
@@ -66,7 +74,7 @@ jobs:
                           r=subprocess.run(['curl','-fsSL','--max-time','240','-o','dist/'+name,url])
                           info.append('  - 已下载并附到 release' if r.returncode==0 else '  - 下载失败，请用直链')
           info += ['', '### API 诊断', '']
-          for p in ('mr_filtered.json','mr_all.json','mr_project.json'):
+          for p in ('mr_filtered.json','mr_all.json','mr_by_ids.json','mr_project.json'):
               try:
                   raw=open(p,encoding='utf-8',errors='replace').read()
                   info.append(f'- `{p}`: {len(raw)} bytes')
