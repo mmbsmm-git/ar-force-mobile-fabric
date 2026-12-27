@@ -61,6 +61,16 @@ jobs:
                       if f.get('primary') and name.endswith('.jar'):
                           r=subprocess.run(['curl','-fsSL','--max-time','240','-o','dist/'+name,url])
                           info.append('  - 已下载并附到 release' if r.returncode==0 else '  - 下载失败，请用直链')
+          info += ['', '### API 诊断', '']
+          for p in ('mr_filtered.json','mr_all.json'):
+              try:
+                  raw=open(p,encoding='utf-8',errors='replace').read()
+                  info.append(f'- `{p}`: {len(raw)} bytes')
+                  info.append('```json')
+                  info.append(raw[:1200])
+                  info.append('```')
+              except Exception as e:
+                  info.append(f'- `{p}`: {e}')
           open('e4all_info.md','w').write('\n'.join(info)+'\n')
           print('\n'.join(info))
           PY
