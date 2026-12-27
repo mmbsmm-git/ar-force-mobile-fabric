@@ -1,0 +1,75 @@
+name: Check e4all download sources
+
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe sources
+        shell: bash
+        run: |
+          UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36'
+          out=probe.txt
+          : > "$out"
+          echo '### e4all 下载源实测' >> "$out"
+          echo '' >> "$out"
+          echo '#### Modrinth 具体版本页' >> "$out"
+          for u in \
+            'https://modrinth.com/project/e4all/version/2.3.0-fabric' \
+            'https://modrinth.com/mod/e4all/version/2.3.0-fabric' \
+            'https://modrinth.com/project/e4all/versions?g=1.21.1&l=fabric'; do
+            code=$(curl -sS -L --max-time 40 -A "$UA" -o /tmp/page.html -w '%{http_code}' "$u" || echo ERR)
+            echo "- [$code] $u" >> "$out"
+          done
+          echo '' >> "$out"
+          echo '#### CurseForge 文件页' >> "$out"
+          curl -sS -L --max-time 60 -A "$UA" \
+            'https://www.curseforge.com/minecraft/mc-mods/e4all/files/all?pageSize=50&sortOrder=desc' \
+            -o cf.html -w 'curseforge http=%{http_code} size=%{size_download}\n' || true
+          echo "- bytes: $(wc -c < cf.html)" >> "$out"
+          python3 - <<'PY' >> "$out"
+          import re
+          try: s=open('cf.html',encoding='utf-8',errors='ignore').read()
+          except Exception as e: s=''
+          jars=sorted(set(re.findall(r'[\w.+-]*e4all[\w.+-]*\.jar',s)))
+          print('- 页面内 jar 名 (%d):' % len(jars))
+          for j in jars: print('  -',j)
+          links=sorted(set(re.findall(r'/minecraft/mc-mods/e4all/download/\d+',s)))
+          print('- download 链接 (%d):' % len(links))
+          for l in links[:40]: print('  - https://www.curseforge.com'+l)
+          cdn=sorted(set(re.findall(r'https://mediafilez\.forgecdn\.net/files/[\d/]+/[\w.+-]+\.jar',s)))
+          print('- CDN 直链 (%d):' % len(cdn))
+          for l in cdn[:40]: print('  -',l)
+          PY
+          echo '' >> "$out"
+          echo '#### Modrinth API（runner 侧复核）' >> "$out"
+          curl -sS -L --max-time 40 -A "$UA" 'https://api.modrinth.com/v2/project/fB1gJLGX' \
+            -o mr.json -w 'project http=%{http_code} size=%{size_download}\n' >> "$out" || true
+          curl -sS -L --max-time 40 -A "$UA" 'https://api.modrinth.com/v2/project/fB1gJLGX/version' \
+            -o mrv.json -w 'versions http=%{http_code} size=%{size_download}\n' >> "$out" || true
+          python3 - <<'PY' >> "$out"
+          import json
+          for p in ('mr.json','mrv.json'):
+              try:
+                  d=json.load(open(p))
+                  if isinstance(d,dict):
+                      print(f'- {p}: versions={len(d.get("versions",[]))} game_versions={len(d.get("game_versions",[]))} status={d.get("status")} published={d.get("published")} updated={d.get("updated")} downloads={d.get("downloads")}')
+                  else: print(f'- {p}: list len={len(d)}')
+              except Exception as e: print(f'- {p}: {e}')
+          PY
+          cat "$out"
+
+      - name: Post to issue #1
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: 1,
+              body: fs.readFileSync('probe.txt','utf8')
+            });
